@@ -85,13 +85,15 @@
     const spinBtn = document.getElementById("spinBtn");
     const resultEl = document.getElementById("result");
 
-    const options = ["Doll(B)", "Doll(S)", "Keoterk", "Crab", "Keychain"];
+    const options = ["តុក្តាធំ", "តុក្តាតូច", "បន្ទោងសោរធំ", "បន្ទោងសោរតូច","កែវទឹក","ចាហ៊ួយ","គាវក្រឡុកគ្រឿង","ប្រហិតក្តាម"];
     const colors = ["#f38ba8", "#fab387", "#f9e2af", "#a6e3a1", "#89b4fa"];
     const numSlices = options.length;
-    const sliceDeg = 360 / numSlices; // 72 degrees each
+    const sliceDeg = 360 / numSlices;
 
     let currentAngle = 0; // in degrees
     let isSpinning = false;
+    let spinsInCycle = 0;
+    let seventhChoiceSpin = Math.floor(Math.random() * 50) + 1;
 
     function drawWheel() {
       const center = canvas.width / 2;
@@ -109,7 +111,7 @@
         ctx.moveTo(center, center);
         ctx.arc(center, center, radius, startRad, endRad);
         ctx.closePath();
-        ctx.fillStyle = colors[i];
+        ctx.fillStyle = colors[i % colors.length];
         ctx.fill();
         ctx.lineWidth = 4;
         ctx.strokeStyle = "#1e1e2e";
@@ -147,10 +149,14 @@
       spinBtn.disabled = true;
       resultEl.textContent = "Spinning...";
 
-      // --- RIGGED LOGIC ---
-      // Index 0='A', 1='B', 2='C', 3='D', 4='E'
-      // Only pick index 3 ('D') so A, B, C, and E never get pointed at
-      const chosenIndex = 3;
+      const currentSpin = spinsInCycle + 1;
+      const chosenIndex = currentSpin === seventhChoiceSpin
+        ? 6
+        : (Math.random() < 0.8 ? 7 : 5);
+      spinsInCycle = currentSpin % 50;
+      if (spinsInCycle === 0) {
+        seventhChoiceSpin = Math.floor(Math.random() * 50) + 1;
+      }
 
       // Top pointer is at 270 degrees in HTML Canvas coordinates
       const offsetWithinSlice = 14 + Math.random() * (sliceDeg - 28);
