@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spin Wheel</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #1e1e2e;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin-bottom: 15px;
+      font-size: 28px;
+    }
+    .wheel-container {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      margin: 10px 0;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid #f38ba8;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+      z-index: 10;
+    }
+    #result {
+      margin: 20px 0;
+      font-size: 22px;
+      font-weight: bold;
+      color: #cdd6f4;
+      min-height: 28px;
+    }
+    button {
+      padding: 14px 42px;
+      font-size: 20px;
+      font-weight: bold;
+      background-color: #cba6f7;
+      color: #11111b;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <h1>Spin the Wheel!</h1>
+  <div class="wheel-container">
+    <div class="pointer"></div>
+    <canvas id="wheelCanvas" width="400" height="400"></canvas>
+  </div>
+  <div id="result">Tap SPIN to start</div>
+  <button id="spinBtn">SPIN</button>
+
+  <script>
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const resultEl = document.getElementById("result");
+
+    const options = ["Doll(B)", "Doll(S)", "Keoterk", "Crab", "Keychain"];
+    const colors = ["#f38ba8", "#fab387", "#f9e2af", "#a6e3a1", "#89b4fa"];
+    const numSlices = options.length;
+    const sliceDeg = 360 / numSlices; // 72 degrees each
+
+    let currentAngle = 0; // in degrees
+    let isSpinning = false;
+
+    function drawWheel() {
+      const center = canvas.width / 2;
+      const radius = center - 10;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < numSlices; i++) {
+        const startDeg = currentAngle + i * sliceDeg;
+        const endDeg = startDeg + sliceDeg;
+        const startRad = (startDeg * Math.PI) / 180;
+        const endRad = (endDeg * Math.PI) / 180;
+
+        // Draw slice
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startRad, endRad);
+        ctx.closePath();
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#1e1e2e";
+        ctx.stroke();
+
+        // Draw label
+        const midRad = ((startDeg + sliceDeg / 2) * Math.PI) / 180;
+        const textX = center + radius * 0.6 * Math.cos(midRad);
+        const textY = center + radius * 0.6 * Math.sin(midRad);
+
+        ctx.save();
+        ctx.translate(textX, textY);
+        ctx.rotate(midRad + Math.PI / 2);
+        ctx.fillStyle = "#11111b";
+        ctx.font = "bold 28px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(options[i], 0, 0);
+        ctx.restore();
+      }
+
+      // Draw center pin
+      ctx.beginPath();
+      ctx.arc(center, center, 20, 0, 2 * Math.PI);
+      ctx.fillStyle = "#1e1e2e";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    }
+
+    function startSpin() {
+      if (isSpinning) return;
+      isSpinning = true;
+      spinBtn.disabled = true;
+      resultEl.textContent = "Spinning...";
+
+      // --- RIGGED LOGIC ---
+      // Index 0='A', 1='B', 2='C', 3='D', 4='E'
+      // Only pick index 3 ('D') so A, B, C, and E never get pointed at
+      const chosenIndex = 3;
+
+      // Top pointer is at 270 degrees in HTML Canvas coordinates
+      const offsetWithinSlice = 14 + Math.random() * (sliceDeg - 28);
+      const targetAngle = (270 - (chosenIndex * sliceDeg + offsetWithinSlice) + 360) % 360;
+
+      const extraSpins = (5 + Math.floor(Math.random() * 3)) * 360;
+      const currentMod = ((currentAngle % 360) + 360) % 360;
+      const distanceToTarget = (targetAngle - currentMod + 360) % 360;
+
+      const totalRotation = extraSpins + distanceToTarget;
+      let rotatedSoFar = 0;
+
+      function animate() {
+        const remaining = totalRotation - rotatedSoFar;
+        if (remaining <= 0.2) {
+          currentAngle = (currentAngle + remaining) % 360;
+          drawWheel();
+          isSpinning = false;
+          spinBtn.disabled = false;
+          resultEl.textContent = `Result: ${options[chosenIndex]}!`;
+          return;
+        }
+
+        const step = Math.max(0.5, remaining * 0.06);
+        currentAngle = (currentAngle + step) % 360;
+        rotatedSoFar += step;
+        drawWheel();
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    spinBtn.addEventListener("click", startSpin);
+    drawWheel();
+  </script>
+</body>
+</html>
